@@ -1,104 +1,150 @@
-window.addEventListener('load', async function () {
-const db = window.svDb;
-const ADMIN_UID = '75b43e40-ef15-48f3-bb26-8938160923b4';
+[29.11.2026 18:07] fuckkkk: (function () {
+const dashboard = document.getElementById('dashboard');
+const tabs = document.querySelector('.admin-tabs');
 
-if (!db) return;
+if (!dashboard  !tabs  !window.supabase) return;
 
-const { data: sessionData } = await db.auth.getSession();
-const uid = sessionData.session?.user?.id;
+const reviewTab = document.createElement('button');
+reviewTab.className = 'filter';
+reviewTab.dataset.tab = 'reviews';
+reviewTab.textContent = 'Отзывы';
+tabs.appendChild(reviewTab);
 
-if (uid !== ADMIN_UID) return;
+const pane = document.createElement('section');
+pane.id = 'reviews-pane';
+pane.classList.add('hidden');
+pane.innerHTML = <h2>Отзывы</h2> <div id="admin-reviews-list">Загрузка...</div>;
 
-const panel = document.createElement('section');
-panel.id = 'reviews-moderation';
-panel.style.cssText = 'padding:20px;margin:20px 0;border:1px solid #ccc;border-radius:12px;';
+document.getElementById('orders-pane').parentNode
+.insertBefore(pane, document.getElementById('products-pane').nextSibling);
 
-panel.innerHTML = <h2>Модерация отзывов</h2> <div id="reviews-admin-list">Загрузка...</div>;
+const list = pane.querySelector('#admin-reviews-list');
 
-document.body.appendChild(panel);
+function escapeHTML(value) {
+return String(value ?? '').replace(/[&<>"']/g, function (c) {
+return {
+'&': '&',
+'<': '<',
+'>': '>',
+'"': '"',
+"'": '''
+}[c];
+});
+}
 
-const list = panel.querySelector('#reviews-admin-list');
+async function loadReviews() {
+if (!sb || !user) {
+list.innerHTML = 'Войдите в админ-панель.';
+return;
+}
+list.innerHTML = 'Загрузка отзывов...';
 
-async function load() {
-const { data, error } = await db
-.from('reviews')
-.select('*')
-.order('created_at', { ascending: false });
-
-list.replaceChildren();
+const { data, error } = await sb
+  .from('reviews')
+  .select('*')
+  .order('created_at', { ascending: false });
 
 if (error) {
-  list.textContent = 'Ошибка загрузки отзывов.';
+  list.innerHTML = 'Ошибка загрузки: ' + escapeHTML(error.message);
   return;
 }
 
 if (!data || !data.length) {
-  list.textContent = 'Отзывов пока нет.';
+  list.innerHTML = '<p>Отзывов пока нет.</p>';
   return;
 }
 
-data.forEach(review => {
-  const card = document.createElement('div');
-  card.style.cssText = 'padding:15px;margin:12px 0;border:1px solid #ddd;border-radius:10px;';
+list.innerHTML = data.map(function (r) {
+  return `
+    <article class="admin-review" data-id="${escapeHTML(r.id)}">
+      <h3>${escapeHTML(r.name)}</h3>
+      <p class="review-stars">￼{'☆'.repeat(5 - Number(r.rating))}</p>
+      <p>${escapeHTML(r.message).replace(/\n/g, '<br>')}</p>
+      <small>${escapeHTML(r.created_at)}</small>
+      <p>Статус: ${escapeHTML(r.status)}</p>
+      <div class="admin-review-actions">
+        ${r.status === 'pending'
+          ? '<button class="dark-button approve">Опубликовать</button>'
+          : '<button class="outline hide-review">Снять с публикации</button>'}
+        <button class="outline delete-review">Удалить</button>
+      </div>
+    </article>
+  `;
+}).join('');
 
-  const name = document.createElement('strong');
-  name.textContent = review.name;
+list.querySelectorAll('.approve').forEach(function (btn) {
+  btn.onclick = async function () {
+    const id = btn.closest('.admin-review').dataset.id;
+    const { error } = await sb.from('reviews')
+      .update({ status: 'published' })
+      .eq('id', id);
 
-  const stars = document.createElement('div');
-  stars.textContent = '★'.repeat(review.rating) + '☆'.repeat(5 - review.rating);
+    if (error) alert(error.message);
+    else loadReviews();
+  };
+});
 
-  const message = document.createElement('p');
-  message.textContent = review.message;
+list.querySelectorAll('.hide-review').forEach(function (btn) {
+  btn.onclick = async function () {
+    const id = btn.closest('.admin-review').dataset.id;
+    const { error } = await sb.from('reviews')
+      .update({ status: 'pending' })
+      .eq('id', id);
 
-  const status = document.createElement('p');
-  status.textContent = review.status === 'published'
-    ? 'Опубликован'
-    : 'Ожидает одобрения';
+    if (error) alert(error.message);
+    else loadReviews();
+  };
+});
 
-  card.append(name, stars, message, status);
-
-  if (review.status === 'pending') {
-    const approve = document.createElement('button');
-    approve.textContent = 'Опубликовать';
-    approve.onclick = async () => {
-      const { error } = await db
-        .from('reviews')
-        .update({ status: 'published' })
-        .eq('id', review.id);
-
-      if (error) {
-        alert('Не удалось опубликовать отзыв.');
-        return;
-      }
-
-      load();
-    };
-    card.appendChild(approve);
-  }
-
-  const remove = document.createElement('button');
-  remove.textContent = 'Удалить';
-  remove.style.marginLeft = '10px';
-
-  remove.onclick = async () => {
+list.querySelectorAll('.delete-review').forEach(function (btn) {
+  btn.onclick = async function () {
     if (!confirm('Удалить этот отзыв?')) return;
 
-    const { error } = await db
-      .from('reviews')
+    const id = btn.closest('.admin-review').dataset.id;
+    const { error } = await sb.from('reviews')
       .delete()
-      .eq('id', review.id);
+      .eq('id', id);
 
-    if (error) {
-      alert('Не удалось удалить отзыв.');
-      return;
-    }
-
-    load();
+    if (error) alert(error.message);
+    else loadReviews();
   };
-
-  card.appendChild(remove);
-  list.appendChild(card);
 });
+}
+
+reviewTab.onclick = function () {
+document.querySelectorAll('.admin-tabs .filter')
+.forEach(function (b) { b.classList.remove('active'); });
+reviewTab.classList.add('active');
+document.getElementById('orders-pane').classList.add('hidden');
+document.getElementById('products-pane').classList.add('hidden');
+pane.classList.remove('hidden');
+
+loadReviews();
+};
+
+document.querySelectorAll('.admin-tabs .filter').forEach(function (btn) {
+if (btn === reviewTab) return;
+btn.addEventListener('click', function () {
+  pane.classList.add('hidden');
+});
+});
+
+const observer = new MutationObserver(function () {
+if (!dashboard.classList.contains('hidden')) {
+if (sb && user) loadReviews();
+}
+});
+
+observer.observe(dashboard, {
+attributes: true,
+attributeFilter: ['class']
+});
+
+const style = document.createElement('style');
+style.textContent = .admin-review { border: 1px solid #d8c8b5; border-radius: 12px; padding: 18px; margin: 15px 0; background: #f7f3ed; color: #29231e; } .admin-review h3 { margin: 0 0 8px; } .
+admin-review-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 15px; } .review-stars { color: #a67c42; letter-spacing: 2px; };
+document.head.appendChild(style);
+})();
 }
 
 load();
