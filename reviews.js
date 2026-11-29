@@ -7,7 +7,7 @@ const openBtn = document.getElementById('review-open-btn');
 const cancelBtn = document.getElementById('review-cancel-btn');
 const status = document.getElementById('review-status');
 
-if (!db  !list  !form) return;
+if (!db || !list || !form) return;
 
 openBtn.onclick = () => {
 wrap.style.display = 'block';
