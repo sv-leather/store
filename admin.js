@@ -9,3 +9,118 @@ async function loadAdminProducts(){const {data,error}=await sb.from('products').
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));$('orders-pane').classList.toggle('hidden',b.dataset.tab!=='orders');$('products-pane').classList.toggle('hidden',b.dataset.tab!=='products')});
 $('product-form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);let images=[];for(const file of f.getAll('image'))if(file&&file.size){const path=`${Date.now()}-${Math.random().toString(36).slice(2)}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;const {error}=await sb.storage.from('product-images').upload(path,file,{upsert:false});if(error){alert('Ошибка загрузки фото: '+error.message);return}const {data}=sb.storage.from('product-images').getPublicUrl(path);images.push(data.publicUrl)}const row={name:f.get('name'),price:Number(f.get('price')),category:f.get('category'),subcategory:f.get('subcategory')||null,size:f.get('size')||null,description:f.get('description')||'',images,published:f.get('published')==='on'};const {error}=await sb.from('products').insert(row);if(error)alert(error.message);else{e.target.reset();loadAdminProducts()}};
 $('seed').onclick=async()=>{if(!confirm('Импортировать исходные 27 товаров? Если названия уже существуют, они пропускаются.'))return;const products=await fetch('catalog.json').then(r=>r.json());const {data:existing}=await sb.from('products').select('name');const names=new Set((existing||[]).map(x=>x.name));let rows=[];for(const p of products.filter(p=>!names.has(p.name))){let srcs=p.images||(p.image?[p.image]:[]),urls=[];for(let j=0;j<srcs.length;j++){let src=srcs[j];if(src.startsWith('data:')){let [meta,b64]=src.split(',');let mime=(meta.match(/data:(.*?);/)||[])[1]||'image/jpeg';let bytes=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));let blob=new Blob([bytes],{type:mime});let ext=mime.split('/')[1]||'jpg';let path=`seed-${Date.now()}-${Math.random().toString(36).slice(2)}-${j}.${ext}`;let up=await sb.storage.from('product-images').upload(path,blob,{upsert:false});if(up.error){alert('Не удалось загрузить исходное фото '+p.name+': '+up.error.message);return}src=sb.storage.from('product-images').getPublicUrl(path).data.publicUrl}urls.push(src)}rows.push({name:p.name,price:p.price,category:p.category,subcategory:p.subcategory||null,size:p.size||null,description:'',images:urls,published:true});}let inserted=0;for(let i=0;i<rows.length;i+=3){const {error}=await sb.from('products').insert(rows.slice(i,i+3));if(error){alert('Импорт прерван: '+error.message+'; импортировано записей до этого блока: '+inserted);loadAdminProducts();return}inserted+=rows.slice(i,i+3).length}alert(`Импорт завершён: ${inserted} товаров.`);loadAdminProducts()};init();
+/* SV LEATHER — REVIEW MODERATION */
+(function () {
+const tabs = document.querySelector('.admin-tabs');
+const dashboard = document.getElementById('dashboard');
+if (!tabs || !dashboard) return;
+
+const tab = document.createElement('button');
+tab.className = 'filter';
+tab.dataset.tab = 'reviews';
+tab.textContent = 'Отзывы';
+tabs.appendChild(tab);
+
+const pane = document.createElement('section');
+pane.id = 'reviews-pane';
+pane.classList.add('hidden');
+pane.innerHTML = '<h2>Отзывы</h2><div id="reviews-list-admin">Загрузка...</div>';
+dashboard.appendChild(pane);
+
+const list = pane.querySelector('#reviews-list-admin');
+
+function esc(v) {
+return String(v ?? '').replace(/[&<>"']/g, c => ({
+'&':'&', '<':'<', '>':'>',
+'"':'"', "'":'''
+}[c]));
+}
+
+async function load() {
+if (!sb || !user) {
+list.innerHTML = 'Необходимо войти в админку.';
+return;
+}
+list.innerHTML = 'Загрузка...';
+
+const { data, error } = await sb.from('reviews')
+  .select('*')
+  .order('created_at', { ascending: false });
+
+if (error) {
+  list.innerHTML = 'Ошибка: ' + esc(error.message);
+  return;
+}
+
+if (!data || !data.length) {
+  list.innerHTML = 'Отзывов пока нет.';
+  return;
+}
+
+list.innerHTML = data.map(r => `
+  <article class="sv-admin-review" data-id="${esc(r.id)}">
+    <h3>${esc(r.name)}</h3>
+    <p class="sv-stars"> {'☆'.repeat(5 - Number(r.rating))}</p>
+    <p>${esc(r.message).replace(/\n/g, '<br>')}</p>
+    <p>Статус: <b>${esc(r.status)}</b></p>
+    <small>${esc(r.created_at)}</small>
+    <div class="sv-review-actions">
+      ${r.status === 'published'
+        ? '<button class="outline unpublish">Снять с публикации</button>'
+        : '<button class="dark-button publish">Опубликовать</button>'}
+      <button class="outline delete">Удалить</button>
+    </div>
+  </article>
+`).join('');
+
+list.querySelectorAll('.publish, .unpublish, .delete').forEach(btn => {
+  btn.onclick = async () => {
+    const card = btn.closest('.sv-admin-review');
+    const id = card.dataset.id;
+
+    if (btn.classList.contains('delete')) {
+      if (!confirm('Удалить отзыв?')) return;
+
+      const { error } = await sb.from('reviews').delete().eq('id', id);
+      if (error) alert(error.message);
+      else load();
+      return;
+    }
+
+    const status = btn.classList.contains('publish')
+      ? 'published' : 'pending';
+
+    const { error } = await sb.from('reviews')
+      .update({ status }).eq('id', id);
+
+    if (error) alert(error.message);
+    else load();
+  };
+});
+}
+
+tabs.addEventListener('click', async e => {
+const clicked = e.target.closest('button[data-tab]');
+if (!clicked) return;
+e.stopImmediatePropagation();
+e.preventDefault();
+
+tabs.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+clicked.classList.add('active');
+
+document.getElementById('orders-pane').classList.add('hidden');
+document.getElementById('products-pane').classList.add('hidden');
+pane.classList.add('hidden');
+
+if (clicked.dataset.tab === 'reviews') {
+  pane.classList.remove('hidden');
+  await load();
+} else {
+  document.getElementById(clicked.dataset.tab + '-pane').classList.remove('hidden');
+}
+}, true);
+
+const style = document.createElement('style');
+style.textContent = .sv-admin-review { background:#f7f3ed; color:#29231e; border:1px solid #d8c8b5; border-radius:12px; padding:18px; margin:15px 0; } .sv-admin-review h3 { margin-top:0; } .sv-stars { color:#a67c42; letter-spacing:2px; } .sv-review-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:15px; };
+document.head.appendChild(style);
+})();
