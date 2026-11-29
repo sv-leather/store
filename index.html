@@ -46,10 +46,211 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 window.addEventListener('load', function() {
+  if (document.getElementById('sv-support-button')) return;
+
   const btn = document.createElement('button');
-  btn.textContent = 'ЧАТ С ПОДДЕРЖКОЙ';
-  btn.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:999999;background:#111;color:white;padding:16px 22px;border:none;border-radius:8px;font-size:15px;';
+  btn.id = 'sv-support-button';
+  btn.innerHTML = `
+    <svg width="23" height="23" viewBox="0 0 24 24"
+      fill="none" stroke="white" stroke-width="2"
+      stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 14v-3a9 9 0 0 1 18 0v3"/>
+      <rect x="2" y="13" width="4" height="6" rx="2"/>
+      <rect x="18" y="13" width="4" height="6" rx="2"/>
+      <path d="M18 19a6 6 0 0 1-6 3h-1"/>
+    </svg>
+    <span>ПОДДЕРЖКА</span>
+  `;
+
+  btn.style.cssText = `
+    position:fixed;bottom:20px;right:20px;z-index:999999;
+    display:flex;align-items:center;gap:10px;
+    padding:15px 20px;background:#111;color:#fff;
+    border:none;border-radius:8px;font-size:14px;
+    font-weight:600;cursor:pointer;
+  `;
+
   document.body.appendChild(btn);
+
+  const win = document.createElement('div');
+  win.style.cssText = `
+    display:none;position:fixed;bottom:85px;right:20px;
+    z-index:999999;width:320px;max-width:calc(100vw - 30px);
+    height:420px;max-height:65vh;background:#fff;color:#111;
+    border:1px solid #ddd;border-radius:12px;
+    box-shadow:0 5px 25px rgba(0,0,0,.2);
+    flex-direction:column;overflow:hidden;font-family:Arial,sans-serif;
+  `;
+
+  win.innerHTML = `
+    <div style="background:#111;color:white;padding:16px;
+      display:flex;justify-content:space-between;align-items:center">
+      <b>ЧАТ С ПОДДЕРЖКОЙ</b>
+      <button id="sv-close" style="background:none;color:white;
+        border:none;font-size:22px;cursor:pointer">×</button>
+    </div>
+    <div id="sv-messages" style="flex:1;overflow-y:auto;padding:12px;
+      display:flex;flex-direction:column;gap:10px"></div>
+    <form id="sv-form" style="display:flex;padding:10px;border-top:1px solid #ddd;gap:8px">
+      <input id="sv-input" placeholder="Ваше сообщение..." 
+        style="flex:1;min-width:0;padding:10px;border:1px solid #ddd;border-radius:6px">
+      <button style="background:#111;color:white;border:none;
+        padding:10px 14px;border-radius:6px">➤</button>
+    </form>
+  `;
+
+  document.body.appendChild(win);
+
+  let chatId = null;
+  let refreshTimer = null;
+
+  function info(msg) {
+    document.getElementById('sv-messages').innerHTML =
+      '<div style="text-align:center;color:#777;padding:15px">' +
+      msg + '</div>';
+  }
+
+  async function loadChat() {
+    const db = window.svDb;
+    if (!db) {
+      info('Загрузка... попробуйте открыть чат чуть позже.');
+      return;
+    }
+
+    const { data: sessionData } = await db.auth.getSession();
+    const session = sessionData.session;
+
+    if (!session) {
+      info('Войдите в аккаунт, чтобы написать поддержке.');
+      return;
+    }
+
+    const uid = session.user.id;
+
+    const { data: chats, error } = await db
+      .from('support_chats')
+      .select('*')
+      .eq('customer_id', uid)
+      .limit(1);
+
+    if (error) {
+      info('Не удалось загрузить чат.');
+      console.error(error);
+      return;
+    }
+
+    if (chats && chats.length) {
+      chatId = chats[0].id;
+    } else {
+      const { data: newChat, error: createError } = await db
+        .from('support_chats')
+        .insert({ customer_id: uid })
+        .select()
+        .single();
+
+      if (createError) {
+        info('Не удалось создать чат.');
+        console.error(createError);
+        return;
+      }
+      chatId = newChat.id;
+    }
+
+    await loadMessages();
+  }
+
+  async function loadMessages() {
+    if (!chatId || !window.svDb) return;
+
+    const { data, error } = await window.svDb
+      .from('support_messages')
+      .select('*')
+      .eq('chat_id', chatId)
+      .order('created_at', { ascending: true });
+
+    if (error) {
+      console.error(error);
+      return;
+    }
+
+    const box = document.getElementById('sv-messages');
+    box.innerHTML = '';
+
+    if (!data || !data.length) {
+      info('Напишите нам, мы ответим вам здесь.');
+      return;
+    }
+
+    const { data: sessionData } = await window.svDb.auth.getSession();
+    const uid = sessionData.session?.
+[29.11.2026 14:09] fuckkkk: user?.id;
+
+    data.forEach(m => {
+      const bubble = document.createElement('div');
+      bubble.textContent = m.message;
+      bubble.style.cssText = `
+        max-width:80%;padding:10px 12px;border-radius:10px;
+        background:${m.sender_id === uid ? '#111' : '#eee'};
+        color:${m.sender_id === uid ? '#fff' : '#111'};
+        align-self:${m.sender_id === uid ? 'flex-end' : 'flex-start'};
+        white-space:pre-wrap;overflow-wrap:anywhere;
+      `;
+      box.appendChild(bubble);
+    });
+
+    box.scrollTop = box.scrollHeight;
+  }
+
+  btn.onclick = async () => {
+    const opened = win.style.display === 'flex';
+    win.style.display = opened ? 'none' : 'flex';
+
+    if (opened) {
+      clearInterval(refreshTimer);
+      return;
+    }
+
+    info('Загружаем чат...');
+    await loadChat();
+    clearInterval(refreshTimer);
+    refreshTimer = setInterval(loadMessages, 5000);
+  };
+
+  document.getElementById('sv-close').onclick = () => {
+    win.style.display = 'none';
+    clearInterval(refreshTimer);
+  };
+
+  document.getElementById('sv-form').onsubmit = async (e) => {
+    e.preventDefault();
+
+    const input = document.getElementById('sv-input');
+    const message = input.value.trim();
+    if (!message || !chatId) return;
+
+    const { data: sessionData } = await window.svDb.auth.getSession();
+    const session = sessionData.session;
+    if (!session) return;
+
+    input.value = '';
+
+    const { error } = await window.svDb
+      .from('support_messages')
+      .insert({
+        chat_id: chatId,
+        sender_id: session.user.id,
+        message: message
+      });
+
+    if (error) {
+      console.error(error);
+      alert('Не удалось отправить сообщение.');
+      input.value = message;
+      return;
+    }
+
+    await loadMessages();
+  };
 });
 </script>
 <script src="app.js"></script>
