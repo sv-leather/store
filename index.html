@@ -29,6 +29,29 @@
 <div><div class="kicker">ФИЛОСОФИЯ SV</div><h2>Меньше лишнего. Больше настоящего.</h2><p>Мы верим, что хорошая вещь не нуждается в громких словах. Её качество ощущается в прикосновении, в деталях, в том, как она становится частью повседневной жизни.<br/><br/>SV — уважение к материалу, эстетика простоты и стремление создавать изделия, которые хочется сохранять на долгие годы.</p></div>
 </section>
 <section class="values"><div><h3>Материал</h3><p>Внимательный выбор натуральной кожи.</p></div><div><h3>Мастерство</h3><p>Аккуратность исполнения и внимание к деталям.</p></div><div><h3>Дизайн</h3><p>Лаконичная эстетика вне времени.</p></div></section>
+<section id="reviews-section" class="reviews-section">
+  <h2>Отзывы покупателей</h2>
+  <div id="reviews-list"></div>
+
+  <button id="review-open-btn" type="button">Оставить отзыв</button>
+
+  <div id="review-form-wrap" style="display:none;">
+    <form id="review-form">
+      <input id="review-name" placeholder="Ваше имя" required maxlength="50">
+      <select id="review-rating" required>
+        <option value="5">★★★★★ — 5</option>
+        <option value="4">★★★★☆ — 4</option>
+        <option value="3">★★★☆☆ — 3</option>
+        <option value="2">★★☆☆☆ — 2</option>
+        <option value="1">★☆☆☆☆ — 1</option>
+      </select>
+      <textarea id="review-message" placeholder="Ваш отзыв" required maxlength="2000"></textarea>
+      <button type="submit">Отправить отзыв</button>
+      <button type="button" id="review-cancel-btn">Отмена</button>
+    </form>
+  </div>
+  <p id="review-status"></p>
+</section>
 </main>
 <footer id="contacts"><div><div class="brand-name">SV LEATHER</div><p>MADE IN BELARUS<br/>Изделия из натуральной кожи</p></div><div><p>СВЯЗАТЬСЯ С НАМИ</p><a href="https://instagram.com/">Instagram</a></div><p>© 2026 SV LEATHER</p></footer>
 <div class="overlay" id="overlay" onclick="outsideClose(event)"><aside class="drawer"><div class="drawer-top"><h2>Корзина</h2><button class="close" onclick="closeCart()">×</button></div><div id="cartItems">Корзина пока пуста</div><div style="display:flex;gap:8px;margin:14px 0"><input id="promoCode" placeholder="Промокод" style="flex:1;padding:10px;border:1px solid #aaa"/><button onclick="applyPromo()" style="padding:10px;border:1px solid var(--ink);background:transparent" type="button">Применить</button></div><div id="promoMessage" style="font-size:12px;margin-bottom:8px"></div><div class="total" id="total"></div><form id="checkoutForm" onsubmit="checkout(event)">
