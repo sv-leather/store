@@ -53,6 +53,7 @@
   <p id="review-status"></p>
 </section>
 </main>
+<div id="sv-product-modal" class="sv-product-modal" aria-hidden="true"><div class="sv-product-modal-inner"><button class="sv-modal-x" type="button" onclick="svCloseProduct()">×</button><div id="sv-product-detail"></div></div></div>
 <footer id="contacts"><div><div class="brand-name">SV LEATHER</div><p>MADE IN BELARUS<br/>Изделия из натуральной кожи</p></div><div><p>СВЯЗАТЬСЯ С НАМИ</p><a href="https://instagram.com/">Instagram</a></div><p>© 2026 SV LEATHER</p></footer>
 <div class="overlay" id="overlay" onclick="outsideClose(event)"><aside class="drawer"><div class="drawer-top"><h2>Корзина</h2><button class="close" onclick="closeCart()">×</button></div><div id="cartItems">Корзина пока пуста</div><div style="display:flex;gap:8px;margin:14px 0"><input id="promoCode" placeholder="Промокод" style="flex:1;padding:10px;border:1px solid #aaa"/><button onclick="applyPromo()" style="padding:10px;border:1px solid var(--ink);background:transparent" type="button">Применить</button></div><div id="promoMessage" style="font-size:12px;margin-bottom:8px"></div><div class="total" id="total"></div><form id="checkoutForm" onsubmit="checkout(event)">
 <div class="checkout-fields">
@@ -80,6 +81,6 @@ s0.parentNode.insertBefore(s1,s0);
 })();
 </script>
 <!--End of Tawk.to Script-->
-<script src="reviews.js"></script>
+<script src="product-details.js"></script><script src="reviews.js"></script>
 </body>
 </html>
