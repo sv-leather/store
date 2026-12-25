@@ -29,7 +29,36 @@ function bagCount(){return cart.filter(p=>!p.isGift&&String(p.category||"").toLo
 function giftProduct(){return {id:"sv-freecard-gift",name:"???",price:0,category:"Кардхолдеры",isGift:true,images:[]}}
 function removeGift(){cart=cart.filter(p=>!p.isGift);freeCardApplied=false;promoApplied=false;}
 function syncFreeCard(){if(freeCardApplied&&bagCount()<2){removeGift();const m=document.getElementById("promoMessage");if(m){m.textContent="Промокод FREECARD отменён: для подарка нужны две сумки.";m.style.color="#a33";}}}
-function renderPromotions(rows){const box=document.getElementById("promotions-list");if(!box||!rows?.length)return;box.innerHTML=rows.map(p=>`<article class="promotion-card"><img src="${svEsc(p.image_url||"")}" alt="${svEsc(p.title||"Акция")}"><div class="promotion-copy"><span class="promotion-tag">СПЕЦИАЛЬНОЕ ПРЕДЛОЖЕНИЕ</span><h3>${svEsc(p.title||"Акция")}</h3><p>${svEsc(p.description||"")}</p>${p.promo_code?`<div class="promo-code-plaque"><span>ВАШ ПРОМОКОД</span><strong>${svEsc(p.promo_code)}</strong></div>`:""}</div></article>`).join("");}
+let svPromotionRows=[];
+function openPromotionModal(index){
+ const p=svPromotionRows[index]; if(!p)return;
+ const modal=document.getElementById("promotion-modal"),content=document.getElementById("promotion-modal-content");
+ if(!modal||!content)return;
+ const image=p.image_url||"assets/promo-two-bags.jpeg",title=p.title||"Специальное предложение",description=p.description||"",code=p.promo_code||"";
+ content.innerHTML=`<div class="promotion-modal-visual"><img src="${svEsc(image)}" alt="${svEsc(title)}"></div>
+ <div class="promotion-modal-copy">
+  <span class="promotion-modal-eyebrow">SV LEATHER · СПЕЦИАЛЬНОЕ ПРЕДЛОЖЕНИЕ</span>
+  <h2 id="promotion-modal-title">${svEsc(title)}</h2>
+  <div class="promotion-modal-divider"><span>✦</span></div>
+  <p>${svEsc(description).replace(/\\n/g,"<br>")}</p>
+  ${code?`<div class="promo-code-plaque promotion-modal-plaque"><span>ВАШ ПЕРСОНАЛЬНЫЙ ПРОМОКОД</span><strong>${svEsc(code)}</strong><small>Введите код в корзине при оформлении заказа</small></div>`:""}
+ </div>`;
+ modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");document.body.classList.add("promotion-modal-open");
+}
+function closePromotionModal(){const modal=document.getElementById("promotion-modal");if(!modal)return;modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");document.body.classList.remove("promotion-modal-open");}
+function renderPromotions(rows){
+ const box=document.getElementById("promotions-list");if(!box||!rows?.length)return;
+ svPromotionRows=rows;
+ box.innerHTML=rows.map((p,i)=>`<button type="button" class="promotion-card" data-promotion-index="${i}" aria-label="Подробнее: ${svEsc(p.title||"Акция")}">
+  <span class="promotion-card-image"><img src="${svEsc(p.image_url||"assets/promo-two-bags.jpeg")}" alt="${svEsc(p.title||"Акция")}"></span>
+  <span class="promotion-card-copy"><span class="promotion-tag">ПРАЗДНИЧНОЕ ПРЕДЛОЖЕНИЕ</span><strong>${svEsc(p.title||"Акция")}</strong><span class="promotion-card-action">СМОТРЕТЬ ПРЕДЛОЖЕНИЕ <b>↗</b></span>
+  ${p.promo_code?`<span class="promo-code-plaque"><span>ПРОМОКОД</span><strong>${svEsc(p.promo_code)}</strong></span>`:""}
+  </span></button>`).join("");
+ box.querySelectorAll("[data-promotion-index]").forEach(b=>b.addEventListener("click",()=>openPromotionModal(Number(b.dataset.promotionIndex))));
+}
+document.addEventListener("click",e=>{if(e.target.closest("[data-promotion-close]"))closePromotionModal();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closePromotionModal();});
+renderPromotions([{title:"Сумка + сумка = кардхолдер в подарок!",description:"Добавьте в корзину любые две сумки и примените промокод FREECARD. Подарок появится в корзине автоматически.",promo_code:"FREECARD",image_url:"assets/promo-two-bags.jpeg"}]);
 async function loadPromotions(){if(!window.svDb)return;const {data,error}=await window.svDb.from("promotions").select("*").eq("published",true).order("created_at",{ascending:false});if(!error&&data?.length)renderPromotions(data);}
 function applyPromo(){const input=document.getElementById("promoCode");const msg=document.getElementById("promoMessage");const code=input.value.trim().toUpperCase();
 if(code===FREECARD_CODE){if(bagCount()<2){freeCardApplied=false;promoApplied=false;msg.textContent="Для промокода FREECARD необходимо добавить в корзину две сумки.";msg.style.color="#a33";renderCart();return;}
@@ -37,7 +66,7 @@ if(!freeCardApplied){cart.push(giftProduct());freeCardApplied=true;}promoApplied
 if(code===PROMO_CODE){promoApplied=true;freeCardApplied=false;cart=cart.filter(p=>!p.isGift);msg.textContent="Промокод применён: скидка 10%";msg.style.color="#387346";}
 else{promoApplied=false;freeCardApplied=false;cart=cart.filter(p=>!p.isGift);msg.textContent="Промокод не найден";msg.style.color="#a33";}
 renderCart();}
-function renderCart(){syncFreeCard();document.getElementById("cartCount").textContent=cart.length;let el=document.getElementById("cartItems");el.innerHTML=cart.length?cart.map((p,i)=>p.isGift?`<div class="cart-row gift-cart-row"><span><span class="gift-mini">?</span> <b>???</b> · Кардхолдеры · ПОДАРОК · 0 BYN</span><span class="gift-label">SV GIFT</span></div>`:`<div class="cart-row"><span>${p.name} · ${p.price} BYN</span><button class="remove" onclick="removeFromCart(${i})">Удалить</button></div>`).join(""):"Корзина пока пуста";const subtotal=cart.reduce((s,p)=>s+Number(p.price||0),0);const delivery=subtotal===0||subtotal>=FREE_DELIVERY_FROM?0:DELIVERY_FEE;const discount=promoApplied?Math.round(subtotal*0.10*100)/100:0;const total=subtotal-discount+delivery;document.getElementById("total").innerHTML=cart.length?`<div class="summary-line"><span>Товары</span><span>${subtotal} BYN</span></div>${promoApplied?`<div class="summary-line"><span>Скидка 10%</span><span>−${discount.toFixed(2)} BYN</span></div>`:""}<div class="summary-line"><span>Доставка</span><span>${delivery===0?"Бесплатно":delivery+" BYN"}</span></div><div class="summary-line total-line"><span>Итого</span><span>${total.toFixed(2).replace(/\.00$/," ").trim()} BYN</span></div>`:"";const note=document.getElementById("deliveryNote");if(note)note.textContent=cart.length?(subtotal>=FREE_DELIVERY_FROM?"Доставка бесплатная: сумма заказа от 250 BYN.":`Доставка ${DELIVERY_FEE} BYN. При заказе от 250 BYN — бесплатно.`):"";}
+function renderCart(){syncFreeCard();document.getElementById("cartCount").textContent=cart.length;let el=document.getElementById("cartItems");el.innerHTML=cart.length?cart.map((p,i)=>p.isGift?`<div class="cart-row gift-cart-row"><div class="gift-cart-main"><span class="gift-cart-icon">?</span><span class="gift-cart-details"><b class="gift-cart-title">???</b><small>КАРДХОЛДЕРЫ · ПОДАРОК ОТ SV</small><strong>0 BYN</strong></span></div><span class="gift-label">✦ ПОДАРОК ✦</span></div>`:`<div class="cart-row"><span>${p.name} · ${p.price} BYN</span><button class="remove" onclick="removeFromCart(${i})">Удалить</button></div>`).join(""):"Корзина пока пуста";const subtotal=cart.reduce((s,p)=>s+Number(p.price||0),0);const delivery=subtotal===0||subtotal>=FREE_DELIVERY_FROM?0:DELIVERY_FEE;const discount=promoApplied?Math.round(subtotal*0.10*100)/100:0;const total=subtotal-discount+delivery;document.getElementById("total").innerHTML=cart.length?`<div class="summary-line"><span>Товары</span><span>${subtotal} BYN</span></div>${promoApplied?`<div class="summary-line"><span>Скидка 10%</span><span>−${discount.toFixed(2)} BYN</span></div>`:""}<div class="summary-line"><span>Доставка</span><span>${delivery===0?"Бесплатно":delivery+" BYN"}</span></div><div class="summary-line total-line"><span>Итого</span><span>${total.toFixed(2).replace(/\.00$/," ").trim()} BYN</span></div>`:"";const note=document.getElementById("deliveryNote");if(note)note.textContent=cart.length?(subtotal>=FREE_DELIVERY_FROM?"Доставка бесплатная: сумма заказа от 250 BYN.":`Доставка ${DELIVERY_FEE} BYN. При заказе от 250 BYN — бесплатно.`):"";}
 // Auth and customer account UI is added dynamically, leaving the existing page markup untouched.
 (function addCustomerUI(){const style=document.createElement('style');style.textContent=`
 #sv-account-bar{margin:0;flex:0 0 auto;display:flex;align-items:center}

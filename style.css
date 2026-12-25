@@ -138,3 +138,48 @@ footer{background:linear-gradient(110deg,#351b1b,#572722);border-top:3px solid #
 .gift-mini{display:inline-flex;width:32px;height:32px;align-items:center;justify-content:center;border:2px solid #c99a45;border-radius:7px;color:#a8792f;font-family:Georgia,serif;font-size:22px;background:#fffdf7;box-shadow:inset 0 0 0 2px #f4e4c3}
 .gift-label{font-size:9px;letter-spacing:1.5px;color:#9b702c;border:1px solid #c99a45;padding:5px 8px}
 @media(max-width:760px){.promotion-card{grid-template-columns:1fr}.promotion-card>img{min-height:0;height:auto;aspect-ratio:16/9}.hero:after{display:none}}
+
+/* SV PREMIUM PROMOTION WINDOWS */
+.promotion-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),360px));align-items:stretch}
+.promotion-card{appearance:none;-webkit-appearance:none;width:100%;padding:0;text-align:left;cursor:pointer;display:flex;flex-direction:column;min-width:0;border:1px solid #c69a50;background:linear-gradient(145deg,#fffdf8,#f2e5d0);box-shadow:0 12px 30px #4c2b1718;transition:transform .28s,box-shadow .28s,border-color .28s}
+.promotion-card:hover{transform:translateY(-5px);border-color:#9c6c28;box-shadow:0 20px 42px #4c2b1730}
+.promotion-card-image{display:block;position:relative;overflow:hidden;background:#eee3d2}
+.promotion-card-image:after{content:"";position:absolute;inset:0;border:7px solid #d5b16e;box-shadow:inset 0 0 0 1px #fff0c8;pointer-events:none}
+.promotion-card-image img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;transition:transform .5s}
+.promotion-card:hover .promotion-card-image img{transform:scale(1.035)}
+.promotion-card-copy{display:flex;flex-direction:column;align-items:stretch;padding:23px;gap:12px}
+.promotion-card-copy .promotion-tag{font-size:9px;letter-spacing:2.5px;color:#a8792f}
+.promotion-card-copy>strong{font-family:Georgia,serif;font-weight:400;font-size:25px;line-height:1.2;color:#4b2920}
+.promotion-card-action{font-size:9px;letter-spacing:1.8px;color:#916527;padding-top:5px}
+.promotion-card-action b{font-size:15px;margin-left:5px}
+.promotion-card .promo-code-plaque{margin-top:3px}
+.promotion-modal{display:none;position:fixed;inset:0;z-index:10020;align-items:center;justify-content:center;padding:22px}
+.promotion-modal.is-open{display:flex}
+.promotion-modal-backdrop{position:absolute;inset:0;background:rgba(25,14,12,.78);backdrop-filter:blur(7px)}
+.promotion-modal-panel{position:relative;z-index:1;width:min(900px,100%);max-height:min(90vh,900px);overflow:auto;background:linear-gradient(145deg,#fffaf0,#ead9bd);border:1px solid #d1a85d;box-shadow:0 30px 100px #0007;padding:12px}
+.promotion-modal-panel:before{content:"";position:absolute;inset:5px;border:1px solid #d8bd87;pointer-events:none;z-index:2}
+.promotion-modal-close{position:absolute;right:20px;top:20px;z-index:5;width:42px;height:42px;border:1px solid #c9a15b;background:#fff9ed;color:#6b3927;font-size:27px;line-height:1}
+.promotion-modal-visual{position:relative;background:#e8ddcc}
+.promotion-modal-visual img{display:block;width:100%;max-height:440px;object-fit:contain;object-position:center;background:#e8ddcc}
+.promotion-modal-copy{padding:clamp(24px,5vw,52px);text-align:center}
+.promotion-modal-eyebrow{font-size:9px;letter-spacing:3px;color:#a8792f}
+.promotion-modal-copy h2{font-family:Georgia,serif;font-weight:400;font-size:clamp(29px,5vw,48px);line-height:1.12;color:#542b22;margin:17px auto;max-width:720px}
+.promotion-modal-divider{display:flex;align-items:center;justify-content:center;gap:14px;color:#bd9148;margin:18px auto}
+.promotion-modal-divider:before,.promotion-modal-divider:after{content:"";height:1px;width:75px;background:linear-gradient(90deg,transparent,#bd9148)}
+.promotion-modal-divider:after{transform:rotate(180deg)}
+.promotion-modal-copy p{max-width:650px;margin:0 auto;color:#685346;font-family:Georgia,serif;font-size:16px;line-height:1.9;white-space:normal}
+.promotion-modal-plaque{max-width:420px;margin:30px auto 4px;padding:20px 24px;background:linear-gradient(115deg,#f7e7b6,#c79a4d 45%,#f4dfaa);border:1px solid #986a2b;outline:1px solid #dfc27e;outline-offset:4px;box-shadow:0 10px 28px #5b351d25;color:#4d2b19}
+.promotion-modal-plaque strong{font-size:clamp(26px,5vw,36px);letter-spacing:5px}
+.promotion-modal-plaque small{font-size:9px;letter-spacing:1.2px;margin-top:5px;color:#694522}
+body.promotion-modal-open{overflow:hidden}
+/* THE GIFT IS A GOLD-FRAMED FEATURE IN THE CART */
+.gift-cart-row{position:relative!important;display:flex!important;justify-content:space-between!important;gap:12px!important;align-items:center!important;padding:15px!important;margin:10px 0!important;border:2px solid #bd9148!important;outline:1px solid #e8d39e!important;outline-offset:-6px!important;background:radial-gradient(ellipse at 15% 0%,#fffdf3 0%,#f6e8c8 58%,#ead4a6 100%)!important;box-shadow:0 7px 22px #8c642b24,inset 0 0 18px #d6b66c35!important}
+.gift-cart-row:before{content:"";position:absolute;inset:5px;border:1px solid #d7b66f;pointer-events:none}
+.gift-cart-main{display:flex;align-items:center;gap:13px;min-width:0}
+.gift-cart-icon{width:48px;height:48px;flex:0 0 48px;display:flex;align-items:center;justify-content:center;border:2px solid #b78a40;outline:1px solid #e4ca8e;outline-offset:-5px;background:linear-gradient(145deg,#fffdf5,#ecd8aa);color:#9a6d2d;font-family:Georgia,serif;font-size:31px;box-shadow:0 3px 9px #8c642b22}
+.gift-cart-details{display:flex;flex-direction:column;gap:4px}
+.gift-cart-title{font-family:Georgia,serif!important;font-size:24px!important;letter-spacing:2px;color:#a8792f!important;text-shadow:0 1px 0 #fff4d6}
+.gift-cart-details small{font-size:8px;letter-spacing:1.2px;color:#866333}
+.gift-cart-details strong{font-size:12px;color:#6b4a24}
+.gift-label{position:relative;z-index:1;white-space:nowrap;font-size:8px;letter-spacing:1.2px;color:#80571f!important;border:1px solid #bc9149!important;background:linear-gradient(110deg,#f8e9bd,#d7b16b)!important;padding:7px 9px!important}
+@media(max-width:600px){.promotion-modal{padding:10px}.promotion-modal-panel{padding:8px;max-height:94vh}.promotion-modal-close{right:13px;top:13px;width:36px;height:36px}.promotion-modal-visual img{max-height:280px}.promotion-card-copy{padding:17px}.promotion-card-copy>strong{font-size:22px}.gift-cart-row{align-items:flex-start!important;flex-wrap:wrap}.gift-label{margin-left:60px}}
