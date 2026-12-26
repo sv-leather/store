@@ -47,9 +47,10 @@ function openPromotionModal(index){
 }
 function closePromotionModal(){const modal=document.getElementById("promotion-modal");if(!modal)return;modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");document.body.classList.remove("promotion-modal-open");}
 function renderPromotions(rows){
- const box=document.getElementById("promotions-list");if(!box||!rows?.length)return;
- svPromotionRows=rows;
- box.innerHTML=rows.map((p,i)=>`<button type="button" class="promotion-card" data-promotion-index="${i}" aria-label="Подробнее: ${svEsc(p.title||"Акция")}">
+ const box=document.getElementById("promotions-list");if(!box)return;
+ svPromotionRows=Array.isArray(rows)?rows:[];
+ if(!svPromotionRows.length){box.innerHTML='<p class="promotions-empty">Сейчас активных акций нет.</p>';return;}
+ box.innerHTML=svPromotionRows.map((p,i)=>`<button type="button" class="promotion-card" data-promotion-index="${i}" aria-label="Подробнее: ${svEsc(p.title||"Акция")}">
   <span class="promotion-card-image"><img src="${svEsc(p.image_url||"assets/promo-two-bags.jpeg")}" alt="${svEsc(p.title||"Акция")}"></span>
   <span class="promotion-card-copy"><span class="promotion-tag">ПРАЗДНИЧНОЕ ПРЕДЛОЖЕНИЕ</span><strong>${svEsc(p.title||"Акция")}</strong><span class="promotion-card-action">СМОТРЕТЬ ПРЕДЛОЖЕНИЕ <b>↗</b></span>
   ${p.promo_code?`<span class="promo-code-plaque"><span>ПРОМОКОД</span><strong>${svEsc(p.promo_code)}</strong></span>`:""}
@@ -58,8 +59,19 @@ function renderPromotions(rows){
 }
 document.addEventListener("click",e=>{if(e.target.closest("[data-promotion-close]"))closePromotionModal();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closePromotionModal();});
-renderPromotions([{title:"Сумка + сумка = кардхолдер в подарок!",description:"Добавьте в корзину любые две сумки и примените промокод FREECARD. Подарок появится в корзине автоматически.",promo_code:"FREECARD",image_url:"assets/promo-two-bags.jpeg"}]);
-async function loadPromotions(){if(!window.svDb)return;const {data,error}=await window.svDb.from("promotions").select("*").eq("published",true).order("created_at",{ascending:false});if(!error&&data?.length)renderPromotions(data);}
+const FREECARD_PROMOTION_FALLBACK={title:"Сумка + сумка = кардхолдер в подарок!",description:"Добавьте в корзину любые две сумки и примените промокод FREECARD. Подарок появится в корзине автоматически.",promo_code:"FREECARD",image_url:"assets/promo-two-bags.jpeg"};
+renderPromotions([FREECARD_PROMOTION_FALLBACK]);
+async function loadPromotions(){
+ if(!window.svDb)return;
+ const {data,error}=await window.svDb.from("promotions").select("*").eq("published",true).order("created_at",{ascending:false});
+ if(error){console.error("Не удалось загрузить акции:",error.message);return;}
+ const rows=Array.isArray(data)?data:[];
+ // FREECARD остаётся отдельной акцией, даже если его запись ещё не была создана
+ // в Supabase или была скрыта. Остальные акции не заменяют его.
+ const hasFreecard=rows.some(p=>(p.promo_code||"").trim().toUpperCase()===FREECARD_CODE);
+ const combined=hasFreecard?rows:[...rows,FREECARD_PROMOTION_FALLBACK];
+ renderPromotions(combined);
+}
 function applyPromo(){const input=document.getElementById("promoCode");const msg=document.getElementById("promoMessage");const code=input.value.trim().toUpperCase();
 if(code===FREECARD_CODE){if(bagCount()<2){freeCardApplied=false;promoApplied=false;msg.textContent="Для промокода FREECARD необходимо добавить в корзину две сумки.";msg.style.color="#a33";renderCart();return;}
 if(!freeCardApplied){cart.push(giftProduct());freeCardApplied=true;}promoApplied=false;msg.textContent="Промокод FREECARD применён — подарок добавлен в корзину!";msg.style.color="#8a672b";renderCart();return;}
